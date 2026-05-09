@@ -1,0 +1,51 @@
+/* Admin端 CSS变量 - 扩展主项目风格 */
+
+:root {
+  /* 主色调 - 天蓝色（覆盖Element Plus默认蓝） */
+  --el-color-primary: #5D9CEC;
+  --el-color-primary-light-3: #8DC3F2;
+  --el-color-primary-light-5: #A8D4F5;
+  --el-color-primary-light-7: #C5E5FA;
+  --el-color-primary-light-8: #D9EEFB;
+  --el-color-primary-light-9: #EDF6FD;
+  --el-color-primary-dark-2: #4A89DC;
+  
+  /* 玻璃拟态（与主项目一致） */
+  --glass-bg: rgba(255, 255, 255, 0.65);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+  
+  /* 柔和渐变背景（与主项目一致） */
+  --gradient-bg: linear-gradient(135deg,
+    #E8F4FD 0%,
+    #F5F9FF 25%,
+    #EEF6FF 50%,
+    #E5F1FB 75%,
+    #D4E9F7 100%);
+  
+  /* 圆角 */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  
+  /* 文字颜色 */
+  --text-primary: #2C3E50;
+  --text-secondary: #596D7E;
+  --text-muted: #95A5A6;
+  
+  /* 背景色 */
+  --bg-white: #FFFFFF;
+  --bg-gray: #F7F9FC;
+  
+  /* 间距 */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  
+  /* 侧边栏宽度 */
+  --sidebar-width: 200px;
+  --header-height: 60px;
+}

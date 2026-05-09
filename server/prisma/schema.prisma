@@ -1,0 +1,433 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum AuditActionStatus {
+  SUCCESS
+  FAILURE
+}
+
+model User {
+  id             BigInt          @id @default(autoincrement())
+  username       String          @unique @db.VarChar(64)
+  passwordHash   String          @map("password_hash") @db.VarChar(255)
+  name           String          @db.VarChar(100)
+  email          String?         @unique @db.VarChar(191)
+  phone          String?         @unique @db.VarChar(32)
+  status         UserStatus      @default(ACTIVE)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  teacherProfile TeacherProfile?
+  studentProfile StudentProfile?
+  roles          UserRole[]
+  sessions       Session[]
+  auditLogs      AuditLog[]      @relation("AuditActor")
+  feedbacks      FeedbackRecord[]
+
+  @@map("users")
+}
+
+model Role {
+  id          BigInt           @id @default(autoincrement())
+  code        String           @unique @db.VarChar(64)
+  name        String           @db.VarChar(100)
+  description String?          @db.VarChar(255)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          BigInt           @id @default(autoincrement())
+  code        String           @unique @db.VarChar(100)
+  name        String           @db.VarChar(100)
+  module      String           @db.VarChar(100)
+  description String?          @db.VarChar(255)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  roles       RolePermission[]
+  menus       Menu[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId     BigInt   @map("user_id")
+  roleId     BigInt   @map("role_id")
+  assignedAt DateTime @default(now()) @map("assigned_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       BigInt     @map("role_id")
+  permissionId BigInt     @map("permission_id")
+  grantedAt    DateTime   @default(now()) @map("granted_at")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model TeacherProfile {
+  userId    BigInt  @id @map("user_id")
+  school    String? @db.VarChar(100)
+  grade     String? @db.VarChar(50)
+  subject   String? @db.VarChar(50)
+  className String? @map("class_name") @db.VarChar(100)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("teacher_profiles")
+}
+
+model StudentProfile {
+  userId    BigInt  @id @map("user_id")
+  school    String? @db.VarChar(100)
+  grade     String? @db.VarChar(50)
+  className String? @map("class_name") @db.VarChar(100)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("student_profiles")
+}
+
+model Session {
+  id           BigInt    @id @default(autoincrement())
+  userId       BigInt    @map("user_id")
+  refreshToken String    @unique @map("refresh_token") @db.VarChar(255)
+  expiresAt    DateTime  @map("expires_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  revokedAt    DateTime? @map("revoked_at")
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model AuditLog {
+  id          BigInt            @id @default(autoincrement())
+  actorUserId BigInt?           @map("actor_user_id")
+  action      String            @db.VarChar(120)
+  targetType  String            @map("target_type") @db.VarChar(100)
+  targetId    String?           @map("target_id") @db.VarChar(100)
+  status      AuditActionStatus @default(SUCCESS)
+  ipAddress   String?           @map("ip_address") @db.VarChar(64)
+  detail      Json?
+  createdAt   DateTime          @default(now()) @map("created_at")
+  actor       User?             @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model TeacherResource {
+  id        BigInt   @id @default(autoincrement())
+  key       String   @unique @db.VarChar(100)
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("teacher_resources")
+}
+
+model StudentResource {
+  id        BigInt   @id @default(autoincrement())
+  key       String   @unique @db.VarChar(100)
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("student_resources")
+}
+
+model FeedbackRecord {
+  id        BigInt   @id @default(autoincrement())
+  userId    BigInt?  @map("user_id")
+  type      String   @db.VarChar(50)
+  content   String   @db.Text
+  contact   String?  @db.VarChar(191)
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("feedback_records")
+}
+
+model AiCredential {
+  id              String    @id @db.VarChar(64)
+  name            String    @db.VarChar(100)
+  provider        String    @db.VarChar(50)
+  modalities      String[]
+  apiKeyEncrypted String?   @map("api_key_encrypted") @db.Text
+  baseUrl         String?   @map("base_url") @db.VarChar(255)
+  endpoint        String?   @db.VarChar(255)
+  apiVersion      String?   @map("api_version") @db.VarChar(100)
+  endpointLlm     String?   @map("endpoint_llm") @db.VarChar(255)
+  endpointEmbedding String? @map("endpoint_embedding") @db.VarChar(255)
+  endpointStt     String?   @map("endpoint_stt") @db.VarChar(255)
+  endpointTts     String?   @map("endpoint_tts") @db.VarChar(255)
+  project         String?   @db.VarChar(191)
+  location        String?   @db.VarChar(191)
+  credentialsPath String?   @map("credentials_path") @db.VarChar(255)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  models          AiModel[]
+  bindings        AiBinding[]
+  logs            AiUsageLog[]
+
+  @@index([provider])
+  @@map("ai_credentials")
+}
+
+model AiModel {
+  id           String       @id @db.VarChar(64)
+  name         String       @db.VarChar(191)
+  provider     String       @db.VarChar(50)
+  type         String       @db.VarChar(50)
+  credentialId String       @map("credential_id") @db.VarChar(64)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  credential   AiCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+
+  @@unique([credentialId, name, type])
+  @@index([provider])
+  @@map("ai_models")
+}
+
+model AiPrompt {
+  id        BigInt      @id @default(autoincrement())
+  name      String      @db.VarChar(100)
+  code      String      @unique @db.VarChar(100)
+  scenario  String      @db.VarChar(100)
+  content   String      @db.Text
+  status    String      @db.VarChar(50)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+  bindings  AiBinding[]
+  logs      AiUsageLog[]
+
+  @@index([status])
+  @@map("ai_prompts")
+}
+
+model AiBinding {
+  id           BigInt       @id @default(autoincrement())
+  scenario     String       @db.VarChar(100)
+  promptId      BigInt      @map("prompt_id")
+  credentialId String       @map("credential_id") @db.VarChar(64)
+  model        String       @db.VarChar(191)
+  status       String       @db.VarChar(50)
+  remark       String?      @db.VarChar(255)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  prompt       AiPrompt     @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  credential   AiCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([scenario])
+  @@map("ai_bindings")
+}
+
+model AiUsageLog {
+  id              BigInt       @id @default(autoincrement())
+  credentialId    String?      @map("credential_id") @db.VarChar(64)
+  credentialName  String?      @map("credential_name") @db.VarChar(100)
+  provider        String       @db.VarChar(50)
+  providerName    String       @map("provider_name") @db.VarChar(100)
+  model           String       @db.VarChar(191)
+  scenario        String       @db.VarChar(100)
+  promptId        BigInt?      @map("prompt_id")
+  status          String       @db.VarChar(50)
+  latency         Int          @default(0)
+  promptTokens    Int          @default(0) @map("prompt_tokens")
+  completionTokens Int         @default(0) @map("completion_tokens")
+  totalTokens     Int          @default(0) @map("total_tokens")
+  cost            Decimal      @default(0) @db.Decimal(12, 2)
+  requestPreview  String?      @map("request_preview") @db.Text
+  responsePreview String?      @map("response_preview") @db.Text
+  createdAt       DateTime     @default(now()) @map("created_at")
+  credential      AiCredential? @relation(fields: [credentialId], references: [id], onDelete: SetNull)
+  prompt          AiPrompt?    @relation(fields: [promptId], references: [id], onDelete: SetNull)
+
+  @@index([credentialId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("ai_usage_logs")
+}
+
+model Menu {
+  id           BigInt       @id @default(autoincrement())
+  name         String       @db.VarChar(100)
+  path         String?      @db.VarChar(191)
+  icon         String?      @db.VarChar(100)
+  parentId     BigInt?      @map("parent_id")
+  order        Int          @default(0)
+  permissionCode String?    @map("permission_code") @db.VarChar(100)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  parent       Menu?        @relation("MenuChildren", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Menu[]       @relation("MenuChildren")
+  permission   Permission?  @relation(fields: [permissionCode], references: [code], onDelete: SetNull)
+
+  @@index([parentId])
+  @@index([permissionCode])
+  @@map("menus")
+}
+
+model Exam {
+  id        BigInt   @id @default(autoincrement())
+  name      String   @db.VarChar(200)
+  category  String   @db.VarChar(50)
+  subject   String   @db.VarChar(50)
+  className String   @map("class_name") @db.VarChar(100)
+  examTime  DateTime @map("exam_time")
+  status    String   @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  papers    Paper[]
+
+  @@map("exams")
+}
+
+model Paper {
+  id         BigInt     @id @default(autoincrement())
+  examId     BigInt     @map("exam_id")
+  name       String     @db.VarChar(200)
+  totalScore Int        @map("total_score")
+  exam       Exam       @relation(fields: [examId], references: [id], onDelete: Cascade)
+  questions  Question[]
+
+  @@map("papers")
+}
+
+model Question {
+  id      BigInt @id @default(autoincrement())
+  paperId BigInt @map("paper_id")
+  no      Int
+  type    String @db.VarChar(50)
+  topic   String @db.VarChar(200)
+  score   Int
+  paper   Paper  @relation(fields: [paperId], references: [id], onDelete: Cascade)
+
+  @@map("questions")
+}
+
+model Homework {
+  id          BigInt   @id @default(autoincrement())
+  name        String   @db.VarChar(200)
+  grade       String   @db.VarChar(50)
+  creator     String   @db.VarChar(100)
+  subject     String   @db.VarChar(50)
+  type        String   @db.VarChar(50)
+  status      String   @db.VarChar(50)
+  publishTime DateTime @map("publish_time")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("homeworks")
+}
+
+model Practice {
+  id          BigInt   @id @default(autoincrement())
+  name        String   @db.VarChar(200)
+  publishTime DateTime @map("publish_time")
+  submitCount Int      @map("submit_count")
+  totalCount  Int      @map("total_count")
+  completion  Int
+
+  @@map("practices")
+}
+
+model SchoolPaper {
+  id          BigInt   @id @default(autoincrement())
+  name        String   @db.VarChar(200)
+  publishTime DateTime @map("publish_time")
+  submitCount Int      @map("submit_count")
+  totalCount  Int      @map("total_count")
+  completion  Int
+
+  @@map("school_papers")
+}
+
+model StudentTask {
+  id                BigInt   @id @default(autoincrement())
+  title             String   @db.VarChar(200)
+  subject           String   @db.VarChar(50)
+  category          String   @db.VarChar(50)
+  status            String   @default("待完成") @db.VarChar(50)
+  publishTime       DateTime @map("publish_time")
+  detail            Json?
+  summary           String?  @db.Text
+  latestSubmission  Json?    @map("latest_submission")
+  executionHistory  Json[]   @map("execution_history")
+  studentId         BigInt?  @map("student_id")
+  teacherId         BigInt?  @map("teacher_id")
+  sourceType        String?  @map("source_type") @db.VarChar(50)
+  sourceId          BigInt?  @map("source_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([studentId])
+  @@index([status])
+  @@map("student_tasks")
+}
+
+model StudentErrorRecord {
+  id               BigInt   @id @default(autoincrement())
+  studentId        BigInt?  @map("student_id")
+  reportId         BigInt?  @map("report_id")
+  questionId       BigInt?  @map("question_id")
+  subject          String   @db.VarChar(50)
+  sourceType       String   @db.VarChar(50)
+  sourceName       String?  @db.VarChar(200)
+  questionTitle    String   @db.VarChar(200)
+  knowledgePoint   String?  @db.VarChar(200)
+  wrongTime        String?  @map("wrong_time") @db.VarChar(20)
+  masteryStatus    String   @default("需复盘") @db.VarChar(50)
+  suggestion       String?  @db.Text
+  latestSubmission Json?    @map("latest_submission")
+  retryHistory     Json[]   @map("retry_history")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([studentId])
+  @@index([masteryStatus])
+  @@map("student_error_records")
+}
+
+model StudentReport {
+  id          BigInt   @id @default(autoincrement())
+  studentId   BigInt?  @map("student_id")
+  examName    String   @map("exam_name") @db.VarChar(200)
+  subject     String   @db.VarChar(50)
+  examTime    DateTime @map("exam_time")
+  totalScore  Int      @map("total_score")
+  score       Int
+  rank        Int?
+  totalCount  Int?     @map("total_count")
+  detail      Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([studentId])
+  @@map("student_reports")
+}

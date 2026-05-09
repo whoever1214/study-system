@@ -1,0 +1,29 @@
+{
+  "name": "smart-teaching-admin-server",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=.env --watch index.js",
+    "dev:admin": "node --env-file=.env --watch admin-server.js",
+    "dev:student": "node --env-file=.env --watch student-server.js",
+    "dev:teacher": "node --env-file=.env --watch teacher-server.js",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "node --env-file=.env prisma/seed.js",
+    "start": "node --env-file=.env index.js",
+    "start:admin": "node --env-file=.env admin-server.js",
+    "start:student": "node --env-file=.env student-server.js",
+    "start:teacher": "node --env-file=.env teacher-server.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.18.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "prisma": "^6.18.0",
+    "redis": "^5.12.1",
+    "uuid": "^9.0.0"
+  }
+}
